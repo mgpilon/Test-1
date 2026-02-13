@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auto-réflexion – Groupe à haut contrôle</title>
+  <style>
+    :root { --maxw: 860px; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background:#fafafa; color:#111; }
+    header { padding: 24px 16px; background:#fff; border-bottom:1px solid #eaeaea; }
+    main { max-width: var(--maxw); margin: 0 auto; padding: 20px 16px 60px; }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    p { line-height: 1.5; }
+    .card { background:#fff; border:1px solid #eaeaea; border-radius: 12px; padding: 16px; margin: 14px 0; }
+    .section-title { font-weight: 700; margin: 8px 0 12px; }
+    .q { padding: 12px 0; border-top: 1px dashed #eee; }
+    .q:first-of-type { border-top: 0; }
+    .q label { display:block; margin-bottom: 8px; }
+    .choices { display:flex; gap: 12px; flex-wrap: wrap; }
+    .choice { display:flex; gap: 8px; align-items:center; background:#f6f6f6; padding: 8px 10px; border-radius: 999px; }
+    .row { display:flex; gap: 10px; flex-wrap: wrap; align-items:center; }
+    button { cursor:pointer; border: 0; padding: 10px 14px; border-radius: 10px; background:#111; color:#fff; font-weight:600; }
+    button.secondary { background:#efefef; color:#111; border:1px solid #ddd; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .muted { color:#555; font-size: .95rem; }
+    .results { display:none; }
+    .badge { display:inline-block; padding: 4px 10px; border-radius: 999px; background:#f0f0f0; border:1px solid #e2e2e2; font-size: .9rem; }
+    .warn { background:#fff4e5; border-color:#ffd7a8; }
+    .danger { background:#ffe9ea; border-color:#ffb3b8; }
+    .ok { background:#e9fff1; border-color:#a6e8bf; }
+    .barwrap { width: 100%; height: 10px; background:#eee; border-radius:999px; overflow:hidden; }
+    .bar { height: 10px; width:0%; background:#111; }
+    details summary { cursor:pointer; font-weight: 650; }
+    footer { max-width: var(--maxw); margin: 0 auto; padding: 10px 16px 30px; color:#666; font-size: .9rem;}
+    .small { font-size: .9rem; }
+    .redflag { padding: 10px 12px; background:#fff7f7; border:1px solid #ffd1d4; border-radius: 10px; margin-top:10px; }
+    .hint { font-size:.92rem; color:#444; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:860px;margin:0 auto;">
+      <h1>Auto-réflexion : Suis-je dans un groupe à haut contrôle ?</h1>
+      <p class="muted">
+        Outil d’auto-réflexion (non clinique). Répondez comme si personne ne voyait vos réponses.
+        Si plusieurs items vous mettent mal à l’aise, prenez le temps de réfléchir.
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="row">
+        <span class="badge" id="progressBadge">0/23 répondu</span>
+        <div class="barwrap" aria-label="Progression"><div class="bar" id="progressBar"></div></div>
+      </div>
+      <p class="hint">
+        Conseil : si une question vous semble « impossible à poser » dans votre groupe, notez ce ressenti.
+      </p>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div class="card row">
+      <button id="btnScore" disabled>Voir le résultat</button>
+      <button class="secondary" id="btnReset" type="button">Réinitialiser</button>
+      <button class="secondary" id="btnCopy" type="button" disabled>Copier un résumé</button>
+    </div>
+
+    <div class="card results" id="results">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <div class="section-title">Résultat</div>
+          <div class="row">
+            <span class="badge" id="scoreBadge">Score</span>
+            <span class="badge" id="bandBadge">Interprétation</span>
+          </div>
+        </div>
+        <div class="small muted" id="timeStamp"></div>
+      </div>
+
+      <p id="resultText"></p>
+
+      <details>
+        <summary>Voir les questions où vous avez répondu “Oui”</summary>
+        <div id="yesList" style="margin-top:10px;"></div>
+      </details>
+
+      <div class="redflag" id="redflagBox" style="display:none;">
+        <strong>⚠️ Indices “difficiles”</strong>
+        <div class="hint">
+          Certaines réponses sont souvent associées à des mécanismes coercitifs (peur de partir, isolement,
+          interdiction implicite de douter, coûts de sortie élevés, etc.). Ce n’est pas une preuve — mais c’est un signal utile.
+        </div>
+        <div id="redflagList" style="margin-top:10px;"></div>
+      </div>
+
+      <details style="margin-top:12px;">
+        <summary>Que faire si cela vous parle ? (pistes prudentes)</summary>
+        <ul>
+          <li>Parlez-en avec une personne de confiance <em>hors</em> du groupe.</li>
+          <li>Réservez un espace de recul (pause, journal de bord, comparaison de sources).</li>
+          <li>Évitez les confrontations directes si vous craignez des représailles.</li>
+          <li>Si vous vous sentez en danger : contactez des services locaux d’aide/crise.</li>
+        </ul>
+      </details>
+    </div>
+  </main>
+
+  <footer>
+    <div>
+      <strong>Confidentialité :</strong> ce test fonctionne localement dans votre navigateur. Aucune donnée n’est envoyée.
+      <span class="muted">(Si vous l’hébergez, évitez d’ajouter des trackers.)</span>
+    </div>
+  </footer>
+
+<script>
+  // --- Configuration (modifiez ici si besoin) ---
+  const QUESTIONS = [
+    { id: 1, section: "Leadership et autorité", text: "Y a-t-il un leader central (ou un petit noyau dirigeant) dont l’autorité est rarement remise en question ?" },
+    { id: 2, section: "Leadership et autorité", text: "Les critiques envers ce leader sont-elles décrites comme immorales, mal informées, malveillantes ou dangereuses ?" },
+    { id: 3, section: "Leadership et autorité", text: "Le leader prétend-il avoir une vision, une révélation ou une compétence exceptionnelle que les autres ne possèdent pas ?" },
+    { id: 4, section: "Leadership et autorité", text: "Lorsque le leader se trompe, les membres doivent-ils réinterpréter la réalité plutôt que questionner sa décision ?" },
+
+    { id: 5, section: "L’hypothèse sacrée", text: "Existe-t-il une croyance centrale qu’on ne peut pas remettre en question sans subir de conséquences sociales ?" },
+    { id: 6, section: "L’hypothèse sacrée", text: "Le groupe présente-t-il sa vision du monde comme la seule moralement valable ou éclairée ?" },
+    { id: 7, section: "L’hypothèse sacrée", text: "Entendez-vous souvent des phrases comme : « Tu comprendras plus tard » ou « Fais confiance au processus » ?" },
+
+    { id: 8, section: "Identité et individualité", text: "Vos relations à l’extérieur du groupe ont-elles diminué ?" },
+    { id: 9, section: "Identité et individualité", text: "Ressentez-vous une pression pour aligner vos opinions avec celles du groupe, même en privé ?" },
+    { id: 10, section: "Identité et individualité", text: "Votre identité personnelle est-elle devenue fortement liée à votre appartenance au groupe ?" },
+    { id: 11, section: "Identité et individualité", text: "Craignez-vous de perdre votre communauté si vous exprimez des doutes ?" },
+
+    { id: 12, section: "Nous contre eux", text: "Les personnes extérieures sont-elles souvent décrites comme corrompues, manipulées, ignorantes ou menaçantes ?" },
+    { id: 13, section: "Nous contre eux", text: "Les médias ou sources d’information externes sont-ils découragés ou qualifiés de propagande ?" },
+    { id: 14, section: "Nous contre eux", text: "Les anciens membres sont-ils présentés comme des traîtres ou des personnes moralement défaillantes ?" },
+
+    { id: 15, section: "Information et langage", text: "Le groupe utilise-t-il un vocabulaire particulier qui influence votre manière d’interpréter la réalité ?" },
+    { id: 16, section: "Information et langage", text: "Des enjeux complexes sont-ils réduits à des explications simples et émotionnellement satisfaisantes ?" },
+    { id: 17, section: "Information et langage", text: "Les faits contradictoires sont-ils systématiquement interprétés comme des attaques ?" },
+
+    { id: 18, section: "Sacrifices et coûts", text: "Avez-vous sacrifié du temps, de l’argent, des opportunités professionnelles ou des relations pour le groupe ?" },
+    { id: 19, section: "Sacrifices et coûts", text: "Des actions extrêmes sont-elles justifiées parce que « la mission » est trop importante pour être compromise ?" },
+    { id: 20, section: "Sacrifices et coûts", text: "Quitter le groupe est-il présenté comme catastrophique (moralement, spirituellement, socialement ou matériellement) ?" },
+
+    { id: 21, section: "Climat émotionnel", text: "Ressentez-vous des hauts très intenses (appartenance, certitude) suivis de culpabilité ou de peur ?" },
+    { id: 22, section: "Climat émotionnel", text: "La peur (menace extérieure, catastrophe imminente) est-elle régulièrement mobilisée ?" },
+    { id: 23, section: "Climat émotionnel", text: "L’idée de prendre du recul vous provoque-t-elle de l’anxiété ?" },
+  ];
+
+  // Red flags = items commonly tied to coercive control (you can edit this list)
+  const RED_FLAGS = new Set([5, 8, 11, 13, 14, 18, 20, 23]);
+
+  // --- Rendering ---
+  const quizEl = document.getElementById("quiz");
+  const btnScore = document.getElementById("btnScore");
+  const btnReset = document.getElementById("btnReset");
+  const btnCopy = document.getElementById("btnCopy");
+  const resultsEl = document.getElementById("results");
+  const scoreBadge = document.getElementById("scoreBadge");
+  const bandBadge = document.getElementById("bandBadge");
+  const resultText = document.getElementById("resultText");
+  const yesList = document.getElementById("yesList");
+  const redflagBox = document.getElementById("redflagBox");
+  const redflagList = document.getElementById("redflagList");
+  const progressBadge = document.getElementById("progressBadge");
+  const progressBar = document.getElementById("progressBar");
+  const timeStamp = document.getElementById("timeStamp");
+
+  const state = {}; // id -> "yes" | "no"
+
+  function groupBySection(items) {
+    const map = new Map();
+    for (const q of items) {
+      if (!map.has(q.section)) map.set(q.section, []);
+      map.get(q.section).push(q);
+    }
+    return map;
+  }
+
+  function render() {
+    const bySection = groupBySection(QUESTIONS);
+    quizEl.innerHTML = "";
+
+    for (const [section, qs] of bySection.entries()) {
+      const card = document.createElement("div");
+      card.className = "card";
+      const title = document.createElement("div");
+      title.className = "section-title";
+      title.textContent = section;
+      card.appendChild(title);
+
+      qs.forEach(q => {
+        const wrap = document.createElement("div");
+        wrap.className = "q";
+
+        const label = document.createElement("label");
+        label.textContent = `${q.id}. ${q.text}`;
+        wrap.appendChild(label);
+
+        const choices = document.createElement("div");
+        choices.className = "choices";
+
+        const yesId = `q${q.id}_yes`;
+        const noId = `q${q.id}_no`;
+
+        choices.appendChild(makeChoice(yesId, q.id, "yes", "Oui"));
+        choices.appendChild(makeChoice(noId, q.id, "no", "Non"));
+
+        wrap.appendChild(choices);
+        card.appendChild(wrap);
+      });
+
+      quizEl.appendChild(card);
+    }
+
+    updateProgress();
+  }
+
+  function makeChoice(domId, qid, value, text) {
+    const box = document.createElement("div");
+    box.className = "choice";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = `q${qid}`;
+    input.id = domId;
+    input.value = value;
+    input.checked = state[qid] === value;
+
+    input.addEventListener("change", () => {
+      state[qid] = value;
+      updateProgress();
+    });
+
+    const lab = document.createElement("label");
+    lab.setAttribute("for", domId);
+    lab.textContent = text;
+
+    box.appendChild(input);
+    box.appendChild(lab);
+    return box;
+  }
+
+  function updateProgress() {
+    const answered = Object.keys(state).length;
+    const total = QUESTIONS.length;
+    progressBadge.textContent = `${answered}/${total} répondu`;
+    progressBar.style.width = `${Math.round((answered/total)*100)}%`;
+    btnScore.disabled = answered !== total;
+    btnCopy.disabled = true;
+  }
+
+  function interpret(score) {
+    // Bands similar to earlier heuristic
+    if (score <= 5) return { band: "Peu d’indices", cls: "ok",
+      text: "Vos réponses indiquent peu d’indices d’un groupe à haut contrôle. Cela dit, un malaise sur quelques items peut déjà valoir une discussion avec une personne de confiance." };
+    if (score <= 10) return { band: "À réfléchir", cls: "warn",
+      text: "Certaines dynamiques méritent réflexion (pression sociale, récit unique, polarisation, etc.). Ce n’est pas une preuve, mais un signal pour prendre du recul et comparer des points de vue." };
+    if (score <= 15) return { band: "Caractéristiques importantes", cls: "warn",
+      text: "Plusieurs caractéristiques d’un groupe à haut contrôle apparaissent. Si vous vous sentez isolé·e, anxieux·se ou coincé·e, cherchez du soutien extérieur et sûr." };
+    return { band: "Risque élevé de coercition", cls: "danger",
+      text: "Vos réponses suggèrent une présence importante de mécanismes coercitifs possibles (coûts de sortie, peur, isolement, interdits implicites). Priorité : sécurité, soutien extérieur, et recul discret." };
+  }
+
+  function scoreQuiz() {
+    let score = 0;
+    const yesQs = [];
+    const redQs = [];
+
+    for (const q of QUESTIONS) {
+      if (state[q.id] === "yes") {
+        score += 1;
+        yesQs.push(q);
+        if (RED_FLAGS.has(q.id)) redQs.push(q);
+      }
+    }
+
+    const interp = interpret(score);
+
+    scoreBadge.textContent = `Score : ${score} / ${QUESTIONS.length}`;
+    bandBadge.textContent = interp.band;
+    bandBadge.className = `badge ${interp.cls}`;
+    resultText.textContent = interp.text;
+
+    yesList.innerHTML = yesQs.length
+      ? "<ul>" + yesQs.map(q => `<li><strong>${q.id}.</strong> ${escapeHtml(q.text)}</li>`).join("") + "</ul>"
+      : "<p class='muted'>Aucune réponse “Oui”.</p>";
+
+    if (redQs.length) {
+      redflagBox.style.display = "block";
+      redflagList.innerHTML = "<ul>" + redQs.map(q => `<li><strong>${q.id}.</strong> ${escapeHtml(q.text)}</li>`).join("") + "</ul>";
+    } else {
+      redflagBox.style.display = "none";
+      redflagList.innerHTML = "";
+    }
+
+    timeStamp.textContent = new Date().toLocaleString("fr-CA");
+    resultsEl.style.display = "block";
+    resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    btnCopy.disabled = false;
+    btnCopy.dataset.summary = makeSummary(score, interp.band, yesQs.map(q => q.id), redQs.map(q => q.id));
+  }
+
+  function makeSummary(score, band, yesIds, redIds) {
+    const lines = [];
+    lines.push("Auto-réflexion – Groupe à haut contrôle");
+    lines.push(`Score: ${score}/${QUESTIONS.length} — ${band}`);
+    lines.push(`Oui: ${yesIds.length ? yesIds.join(", ") : "aucun"}`);
+    lines.push(`Red flags: ${redIds.length ? redIds.join(", ") : "aucun"}`);
+    lines.push("Note: outil indicatif, non clinique.");
+    return lines.join("\n");
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  // --- Events ---
+  btnScore.addEventListener("click", scoreQuiz);
+
+  btnReset.addEventListener("click", () => {
+    for (const k of Object.keys(state)) delete state[k];
+    // Uncheck radios
+    document.querySelectorAll("input[type=radio]").forEach(r => r.checked = false);
+    updateProgress();
+    resultsEl.style.display = "none";
+    btnCopy.disabled = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  btnCopy.addEventListener("click", async () => {
+    const txt = btnCopy.dataset.summary || "";
+    try {
+      await navigator.clipboard.writeText(txt);
+      btnCopy.textContent = "Résumé copié ✓";
+      setTimeout(() => (btnCopy.textContent = "Copier un résumé"), 1200);
+    } catch {
+      alert("Impossible de copier automatiquement. Sélectionnez le texte du résumé manuellement.");
+    }
+  });
+
+  // init
+  render();
+</script>
+</body>
+</html>
